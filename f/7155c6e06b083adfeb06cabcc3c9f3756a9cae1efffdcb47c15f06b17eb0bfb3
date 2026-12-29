@@ -1,0 +1,27 @@
+// Everything that never moves is joined into a few large meshes, one for each material. The pieces a camera can see are drawn with one call to the graphics card instead of hundreds.
+import * as THREE from 'three';
+const M = new THREE.Matrix4(), F = new THREE.Frustum(); let ident = null, zero = null;
+const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), depth2 = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+export class Batch extends THREE.Mesh {
+  // parts: { gs: [geometry for each level of detail], D: how far it can be seen, cast, cube: how far away reflections still show it }
+  constructor(mat, parts) {
+    const A = {}, names = Object.keys(parts[0].gs[0].attributes), g = new THREE.BufferGeometry(); let nv = 0, ni = 0; const vo = new Map();
+    for (const p of parts) for (const q of p.gs) { const P = q.attributes.position; if (!vo.has(P)) { vo.set(P, nv); nv += P.count; } ni += q.index ? q.index.count : P.count; }
+    for (const n of names) { let float = false, k = 0; const a0 = parts[0].gs[0].attributes[n]; for (const p of parts) { const a = p.gs[0].attributes[n]; k = Math.max(k, a.itemSize); if (a.array instanceof Float32Array) float = true; } if (float && n === 'color') k = 3; const T = float ? Float32Array : a0.array.constructor, one = T === Uint16Array ? 65535 : T === Uint8Array ? 255 : T === Int8Array ? 127 : 1, out = new T(nv * k); if (k === 4 && n === 'color') out.fill(one);
+      for (const p of parts) { const a = p.gs[0].attributes[n], o = vo.get(p.gs[0].attributes.position), s = a.itemSize, d = a.array, f = float && !(d instanceof Float32Array) ? 1 / (d instanceof Uint16Array ? 65535 : d instanceof Int8Array ? 127 : 255) : 1, m = Math.min(k, s); if (m === s && f === 1 && s === k) out.set(d, o * k); else for (let i = 0; i < a.count; i++) for (let e = 0; e < m; e++) out[(o + i) * k + e] = d[i * s + e] * f; } g.setAttribute(n, new THREE.BufferAttribute(out, k, !float && a0.normalized)); }
+    const I = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), by = I.BYTES_PER_ELEMENT; let io = 0;
+    const L = parts.map(p => { const o = vo.get(p.gs[0].attributes.position), r = []; for (const q of p.gs) { const c = q.index ? q.index.count : q.attributes.position.count, s = q.index?.array; for (let i = 0; i < c; i++) I[io + i] = (s ? s[i] : i) + o; r.push(io * by, c); io += c; } if (!p.gs[0].boundingSphere) p.gs[0].computeBoundingSphere(); const s = p.gs[0].boundingSphere.clone(); return { r, s, x: s.center.x, z: s.center.z, D: p.D ?? 1e9, cast: !!p.cast, cube: p.cube ?? 300, l: 0, on: true, sh: !!p.cast, d: 0 }; });
+    g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); super(g, mat); this.parts = L; this.isBatchedMesh = true; this.colorTexture = this._colorsTexture = null; this._multiDrawInstances = null; this._multiDrawStarts = new Int32Array(L.length); this._multiDrawCounts = new Int32Array(L.length); this._multiDrawCount = 0;
+    if (!ident) { ident = new THREE.DataTexture(new Float32Array(new THREE.Matrix4().elements), 4, 1, THREE.RGBAFormat, THREE.FloatType); ident.needsUpdate = true; const n = 64; zero = new THREE.DataTexture(new Uint32Array(n * n), n, n, THREE.RedIntegerFormat, THREE.UnsignedIntType); zero.needsUpdate = true; } this._matricesTexture = ident; this._indirectTexture = zero;
+    this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = L.some(p => p.cast); this.receiveShadow = true; this.customDepthMaterial = mat.side === THREE.DoubleSide ? depth2 : depth; this.near = [];
+  }
+  // from time to time: which pieces are close enough to matter from here
+  lod(cam, k, far1) { for (const p of this.parts) { const d = p.d = Math.hypot(cam.x - p.x, cam.z - p.z) - p.s.radius; p.on = d < p.D * k; p.sh = p.cast && d < 130; if (p.r.length > 2) { const q = d + 60; p.l = q < 380 * far1 ? 0 : q < 1000 * far1 ? 1 : 2; } } this.parts.sort((a, b) => a.d - b.d); }
+  pick(cam, sh, cube, mir) { F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let n = 0; const S = this._multiDrawStarts, C = this._multiDrawCounts; for (const p of this.parts) { if (sh ? !p.sh : !p.on || cube && p.d > p.cube) continue; if (!F.intersectsSphere(p.s)) continue; /* a car mirror is a small picture: the next coarser step a little way off, and nothing that would only be a speck */ if (mir && p.d > 60 && p.s.radius < p.d * mir) continue; const l = mir ? Math.min(p.r.length / 2 - 1, p.l + (p.d > 25 ? 1 : 0) + (p.d > 200 ? 1 : 0)) : sh || cube ? Math.max(p.l, Math.min(1, p.r.length / 2 - 1)) : p.l; S[n] = p.r[l * 2]; C[n++] = p.r[l * 2 + 1]; } this._multiDrawCount = n; }
+  onBeforeRender(r, s, cam) { this.pick(cam, 0, cam.far === 300, cam.mirror); }
+  onBeforeShadow(r, o, c, sc) { this.pick(sc, 1); }
+}
+// a group whose members stay where they are: nothing in it is worked out again each frame
+export class Still extends THREE.Group { constructor() { super(); this.matrixAutoUpdate = false; } add(...a) { for (const o of a) { o.updateMatrixWorld(true); super.add(o); } return this; } updateMatrixWorld() { } updateWorldMatrix() { } }
+// the same material for a different kind of mesh, so the graphics card does not have to switch between versions of one
+export const twin = m => { const n = m.clone(); n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; return n; };
