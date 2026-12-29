@@ -1,0 +1,22 @@
+[
+  { "v": "4.22.1", "date": "2026-12-29", "list": ["The game now looks for updates on the internet every time it starts, also when nobody else is online"] },
+  { "v": "4.22.0", "date": "2026-12-29", "list": [
+    "Updates now come on their own: only the changed files are fetched, no new download of the whole game",
+    "This window shows what is new every time the game starts",
+    "Driving and riding physics worked over",
+    "Manual gears: M turns them on, E goes up a gear, Q goes down",
+    "Hold Tab on a server to see who is there and their ping",
+    "Press T on a server to write in the chat",
+    "Voice parties: invite anybody on the server and talk like in a call, however far apart you are",
+    "Y turns your own microphone off and on",
+    "Oppressor Mk II: E takes off and lands, hold E to lean back and climb",
+    "The hood view sits further forward and no longer goes under the hood",
+    "Zooming with the mouse wheel stays in third person",
+    "The badge and lettering on the back of the Audi RS3 Hatchback are fixed",
+    "Speed traps and drift zones are gone, the big jumps stay",
+    "A little less traffic",
+    "New keys: map on K, look behind on U, weapon wheel on 6. All of them can be changed under Settings, Controls",
+    "Admins can fly on foot and with their vehicle, on J"
+  ] },
+  { "v": "4.21.1", "date": "2026-12-28", "list": ["Skip button on the loading screen"] }
+]
