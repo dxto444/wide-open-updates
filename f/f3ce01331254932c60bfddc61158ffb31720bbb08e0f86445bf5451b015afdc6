@@ -1,0 +1,31 @@
+[
+ {
+  "v": "4.22.2",
+  "date": "2026-12-29",
+  "list": [
+   "New flying for everything with a jet engine and the Oppressor Mk II: W goes up, S goes down, A and D turn, Shift opens the jet and Space slows you down",
+   "360s work again: hold the handbrake and steer. With gas, handbrake and steering you do donuts, also from a standstill",
+   "Car mirrors are clear and show what is behind you live. Cars without an inside mirror now have one",
+   "Blinkers and hazard lights sit on the back of the lights, not only on the edges",
+   "Small lights inside your car at night"
+  ]
+ },
+ {
+  "v": "4.22.0",
+  "date": "2026-12-29",
+  "list": [
+   "Better driving and riding physics",
+   "Manual gears: M turns them on, E goes up a gear, Q goes down",
+   "Hold Tab on a server to see who is there and their ping",
+   "Press T on a server to write in the chat",
+   "Voice parties: talk like in a call, however far apart you are. Y mutes your microphone",
+   "The Oppressor Mk II can take off and fly",
+   "The hood view sits further forward and no longer goes under the hood",
+   "Zooming out stays in third person",
+   "The logo on the back of the Audi RS3 Hatchback is fixed",
+   "Speed zones and drift zones are gone, the big jumps stay",
+   "A little less traffic",
+   "New keys: map on K, look behind on U, weapon wheel on 6"
+  ]
+ }
+]
